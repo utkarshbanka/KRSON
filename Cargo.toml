@@ -1,0 +1,26 @@
+[package]
+name = "krson-core"
+version = "2.0.0"
+edition = "2021"
+description = "KRSON binary format — Rust core engine"
+license = "MIT"
+
+[lib]
+name = "krson_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+thiserror = "1"
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+serde_json = "1"
+
+[[bench]]
+name = "bench"
+harness = false
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
