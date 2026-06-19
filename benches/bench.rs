@@ -1,7 +1,8 @@
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
 use krson_core::{
     encode_schemaless, decode_schemaless, encode_with_schema,
-    decode_with_schema, get_field_with_schema,
+    decode_with_schema, get_field_with_schema, get_many_fields_with_schema,
+    encode_json, decode_to_json,
     Schema, FieldType, SchemaRegistry, KrsonValue, krson_map,
 };
 
@@ -75,7 +76,31 @@ pub fn bench_decode(c: &mut Criterion) {
     c.bench_function("get_field_age", |b| {
         b.iter(|| get_field_with_schema(black_box(schema), black_box(&schema_buf), "age").unwrap())
     });
+
+    c.bench_function("get_many_name_age_score", |b| {
+        b.iter(|| {
+            get_many_fields_with_schema(
+                black_box(schema),
+                black_box(&schema_buf),
+                black_box(&["name", "age", "score"]),
+            )
+            .unwrap()
+        })
+    });
 }
 
-criterion_group!(benches, bench_encode, bench_decode);
+pub fn bench_json(c: &mut Criterion) {
+    let json_str = r#"{"name":"Alice","age":30,"score":98.5,"active":true,"tags":["admin","user"],"meta":{"country":"IN","ip":"192.168.1.1"}}"#;
+
+    c.bench_function("encode_json", |b| {
+        b.iter(|| encode_json(black_box(json_str)).unwrap())
+    });
+
+    let buf = encode_json(json_str).unwrap();
+    c.bench_function("decode_to_json", |b| {
+        b.iter(|| decode_to_json(black_box(&buf)).unwrap())
+    });
+}
+
+criterion_group!(benches, bench_encode, bench_decode, bench_json);
 criterion_main!(benches);

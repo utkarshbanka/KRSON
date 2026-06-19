@@ -230,6 +230,55 @@ pub fn get_field_with_schema(schema: &Schema, buf: &[u8], field_name: &str) -> R
     read_typed_value(buf, &mut pos, schema.fields[target_idx].field_type, 0)
 }
 
+/// Get multiple fields from a schema-encoded buffer in one pass — O(max field index).
+/// Sorts requested fields by their position in the schema so the buffer is
+/// scanned once, sequentially, instead of re-scanning from the start per field.
+pub fn get_many_fields_with_schema(
+    schema: &Schema,
+    buf: &[u8],
+    field_names: &[&str],
+) -> Result<Vec<(String, KrsonValue)>> {
+    // Resolve names -> indices, dedup, keep first-seen name for output order later.
+    let mut requested: Vec<(usize, String)> = Vec::with_capacity(field_names.len());
+    for &name in field_names {
+        let idx = schema.field_index(name)
+            .ok_or_else(|| KrsonError::FieldNotFound(name.to_string()))?;
+        if !requested.iter().any(|(i, _)| *i == idx) {
+            requested.push((idx, name.to_string()));
+        }
+    }
+
+    // Scan order: ascending index, so we only ever move forward through buf.
+    let mut scan_order = requested.clone();
+    scan_order.sort_by_key(|(idx, _)| *idx);
+
+    let header = parse_header(buf)?;
+    let data_start = header.header_end + header.schema_len;
+    let mut pos = data_start + 4; // skip schema_id
+
+    let mut found: std::collections::HashMap<usize, KrsonValue> =
+        std::collections::HashMap::with_capacity(scan_order.len());
+    let mut current = 0usize;
+
+    for (idx, _name) in &scan_order {
+        while current < *idx {
+            skip_typed_value(buf, &mut pos, schema.fields[current].field_type, 0)?;
+            current += 1;
+        }
+        let value = read_typed_value(buf, &mut pos, schema.fields[*idx].field_type, 0)?;
+        found.insert(*idx, value);
+        current += 1;
+    }
+
+    // Output in the order the caller asked for the fields.
+    let mut out = Vec::with_capacity(requested.len());
+    for (idx, name) in requested {
+        let value = found.remove(&idx).expect("field decoded above");
+        out.push((name, value));
+    }
+    Ok(out)
+}
+
 /// Read a value knowing its type — NO type byte in buffer (schema provides type).
 fn read_typed_value(buf: &[u8], pos: &mut usize, ft: crate::schema::FieldType, depth: usize) -> Result<KrsonValue> {
     use crate::schema::FieldType;

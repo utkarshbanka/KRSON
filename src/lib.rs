@@ -58,4 +58,7 @@ pub use schema::{Schema, SchemaBuilder, SchemaRegistry, FieldType};
 
 // Re-export top-level functions
 pub use encoder::{encode_schemaless, encode_with_schema, encode_with_string_table};
-pub use decoder::{decode_schemaless, decode_with_schema, get_field_with_schema, validate, parse_header};
+pub use decoder::{decode_schemaless, decode_with_schema, get_field_with_schema, get_many_fields_with_schema, validate, parse_header};
+
+pub mod json;
+pub use json::{krson_value_to_json, json_to_krson_value, encode_json, decode_to_json};
