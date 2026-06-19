@@ -11,7 +11,7 @@ keywords = ["serialization", "binary", "schema", "performance", "zero-copy"]
 categories = ["encoding", "data-structures", "network-programming"]
 readme = "README.md"
 authors = ["Utkarsh Keshari <utkarsh.k.keshari@gmail.com>"]
-exclude = ["target/", "benches/", ".github/"]
+exclude = ["target/", ".github/"]
 
 [lib]
 name = "krson_core"
@@ -19,10 +19,10 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 thiserror = "1"
+serde_json = "1"
 
 [dev-dependencies]
 criterion = { version = "0.5", features = ["html_reports"] }
-serde_json = "1"
 
 [[bench]]
 name = "bench"
